@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { Shield, ClipboardList, Megaphone, LogOut, Calendar, User, Phone, Mail, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,10 +7,28 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function AdminDashboard() {
   const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState("bookings");
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        const res = await fetch("/api/auth/check", {
+          credentials: "include",
+        });
+        const data = await res.json();
+        if (!data.authenticated) {
+          setLocation("/admin");
+        }
+      } catch (error) {
+        setLocation("/admin");
+      }
+    };
+    checkAuth();
+  }, [setLocation]);
 
   const { data: bookings = [], isLoading: bookingsLoading } = useQuery<any[]>({
     queryKey: ["/api/bookings"],
@@ -20,9 +38,14 @@ export default function AdminDashboard() {
     queryKey: ["/api/advertisers"],
   });
 
-  const handleLogout = () => {
-    console.log("Logging out");
-    setLocation("/admin");
+  const handleLogout = async () => {
+    try {
+      await apiRequest("POST", "/api/logout", {});
+      setLocation("/admin");
+    } catch (error) {
+      console.error("Logout failed:", error);
+      setLocation("/admin");
+    }
   };
 
   return (
