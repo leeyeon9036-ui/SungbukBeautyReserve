@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 const formSchema = z.object({
   companyName: z.string().min(1, "기업명을 입력해주세요"),
@@ -21,6 +23,8 @@ interface AdvertiserFormProps {
 }
 
 export default function AdvertiserForm({ onSubmit }: AdvertiserFormProps) {
+  const queryClient = useQueryClient();
+  
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -31,8 +35,19 @@ export default function AdvertiserForm({ onSubmit }: AdvertiserFormProps) {
     },
   });
 
+  const mutation = useMutation({
+    mutationFn: async (data: FormData) => {
+      const res = await apiRequest("POST", "/api/advertisers", data);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/advertisers"] });
+      form.reset();
+    },
+  });
+
   const handleSubmit = (data: FormData) => {
-    console.log("Advertiser form submitted:", data);
+    mutation.mutate(data);
     if (onSubmit) {
       onSubmit(data);
     }
@@ -131,9 +146,10 @@ export default function AdvertiserForm({ onSubmit }: AdvertiserFormProps) {
                   <Button 
                     type="submit" 
                     className="w-full h-12"
+                    disabled={mutation.isPending}
                     data-testid="button-submit-ad"
                   >
-                    광고 신청하기
+                    {mutation.isPending ? "신청 중..." : "광고 신청하기"}
                   </Button>
                 </form>
               </Form>

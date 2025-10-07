@@ -9,6 +9,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 const formSchema = z.object({
   date: z.string().min(1, "예약 날짜를 선택해주세요"),
@@ -24,6 +26,7 @@ const formSchema = z.object({
   stylistAge: z.string().min(1, "미용사 연령대를 선택해주세요"),
   desiredStyle: z.string().min(1, "원하는 스타일을 입력해주세요"),
   additionalRequests: z.string().optional(),
+  imageUrl: z.string().optional(),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -49,6 +52,7 @@ interface BookingFormProps {
 
 export default function BookingForm({ onSubmit }: BookingFormProps) {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const queryClient = useQueryClient();
   
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -66,13 +70,30 @@ export default function BookingForm({ onSubmit }: BookingFormProps) {
       stylistAge: "",
       desiredStyle: "",
       additionalRequests: "",
+      imageUrl: "",
+    },
+  });
+
+  const mutation = useMutation({
+    mutationFn: async (data: FormData) => {
+      const res = await apiRequest("POST", "/api/bookings", data);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/bookings"] });
+      form.reset();
+      setSelectedImage(null);
     },
   });
 
   const handleSubmit = (data: FormData) => {
-    console.log("Booking form submitted:", data);
+    const submitData = {
+      ...data,
+      imageUrl: selectedImage || undefined,
+    };
+    mutation.mutate(submitData);
     if (onSubmit) {
-      onSubmit(data);
+      onSubmit(submitData);
     }
   };
 
@@ -353,7 +374,7 @@ export default function BookingForm({ onSubmit }: BookingFormProps) {
                     name="additionalRequests"
                     render={({ field }) => (
                       <FormItem className="md:col-span-2">
-                        <FormLabel>기타 요청사항</FormLabel>
+                        <FormLabel>기타 요청사항 <span className="text-muted-foreground text-sm">(선택사항)</span></FormLabel>
                         <FormControl>
                           <Textarea 
                             placeholder="추가로 전달하실 내용이 있으면 작성해주세요"
@@ -368,7 +389,7 @@ export default function BookingForm({ onSubmit }: BookingFormProps) {
                   />
 
                   <div className="md:col-span-2">
-                    <FormLabel>참고 사진 업로드</FormLabel>
+                    <FormLabel>참고 사진 업로드 <span className="text-muted-foreground text-sm">(선택사항)</span></FormLabel>
                     <div className="mt-2">
                       <label 
                         htmlFor="image-upload"
@@ -403,9 +424,10 @@ export default function BookingForm({ onSubmit }: BookingFormProps) {
                 type="submit" 
                 size="lg" 
                 className="w-full md:w-auto min-w-48 h-12"
+                disabled={mutation.isPending}
                 data-testid="button-submit-booking"
               >
-                예약 신청하기
+                {mutation.isPending ? "신청 중..." : "예약 신청하기"}
               </Button>
             </div>
           </form>

@@ -6,65 +6,19 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-
-//todo: remove mock functionality
-const mockBookings = [
-  {
-    id: 1,
-    date: "2024-03-15",
-    time: "14:00",
-    name: "김철수",
-    phone: "010-1234-5678",
-    school: "고려대학교",
-    studentId: "2024123456",
-    email: "student@korea.ac.kr",
-    location: "안암동",
-    priceRange: "2~3만원",
-    stylistGender: "무관",
-    stylistAge: "20대",
-    desiredStyle: "투블럭 컷",
-    additionalRequests: "옆머리 짧게 부탁드립니다",
-  },
-  {
-    id: 2,
-    date: "2024-03-16",
-    time: "10:30",
-    name: "이영희",
-    phone: "010-9876-5432",
-    school: "성신여자대학교",
-    studentId: "2023456789",
-    email: "student@sungshin.ac.kr",
-    location: "돈암동",
-    priceRange: "3~5만원",
-    stylistGender: "여성",
-    stylistAge: "30대",
-    desiredStyle: "레이어드 컷, 자연스러운 웨이브",
-    additionalRequests: "",
-  },
-];
-
-const mockAdvertisers = [
-  {
-    id: 1,
-    companyName: "(주)뷰티플러스",
-    representative: "박민수",
-    phone: "02-123-4567",
-    email: "contact@beautyplus.kr",
-    submittedAt: "2024-03-10",
-  },
-  {
-    id: 2,
-    companyName: "스타일랩 코리아",
-    representative: "최지은",
-    phone: "02-987-6543",
-    email: "info@stylelab.co.kr",
-    submittedAt: "2024-03-12",
-  },
-];
+import { useQuery } from "@tanstack/react-query";
 
 export default function AdminDashboard() {
   const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState("bookings");
+
+  const { data: bookings = [], isLoading: bookingsLoading } = useQuery<any[]>({
+    queryKey: ["/api/bookings"],
+  });
+
+  const { data: advertisers = [], isLoading: advertisersLoading } = useQuery<any[]>({
+    queryKey: ["/api/advertisers"],
+  });
 
   const handleLogout = () => {
     console.log("Logging out");
@@ -109,7 +63,9 @@ export default function AdminDashboard() {
               <ClipboardList className="w-4 h-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold" data-testid="text-booking-count">{mockBookings.length}</div>
+              <div className="text-2xl font-bold" data-testid="text-booking-count">
+                {bookingsLoading ? "..." : bookings.length}
+              </div>
               <p className="text-xs text-muted-foreground">
                 대기 중인 예약 건
               </p>
@@ -122,7 +78,9 @@ export default function AdminDashboard() {
               <Megaphone className="w-4 h-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold" data-testid="text-ad-count">{mockAdvertisers.length}</div>
+              <div className="text-2xl font-bold" data-testid="text-ad-count">
+                {advertisersLoading ? "..." : advertisers.length}
+              </div>
               <p className="text-xs text-muted-foreground">
                 접수된 광고 신청 건
               </p>
@@ -151,76 +109,84 @@ export default function AdminDashboard() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>예약 정보</TableHead>
-                        <TableHead>신청자</TableHead>
-                        <TableHead>연락처</TableHead>
-                        <TableHead>요구사항</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {mockBookings.map((booking) => (
-                        <TableRow key={booking.id} data-testid={`row-booking-${booking.id}`}>
-                          <TableCell>
-                            <div className="space-y-1">
-                              <div className="flex items-center gap-2">
-                                <Calendar className="w-4 h-4 text-muted-foreground" />
-                                <span className="font-medium">{booking.date}</span>
-                                <Badge variant="secondary">{booking.time}</Badge>
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="space-y-1">
-                              <div className="flex items-center gap-2">
-                                <User className="w-4 h-4 text-muted-foreground" />
-                                <span className="font-medium">{booking.name}</span>
-                              </div>
-                              <div className="text-sm text-muted-foreground">
-                                {booking.school} ({booking.studentId})
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="space-y-1">
-                              <div className="flex items-center gap-2 text-sm">
-                                <Phone className="w-3 h-3 text-muted-foreground" />
-                                <span>{booking.phone}</span>
-                              </div>
-                              <div className="flex items-center gap-2 text-sm">
-                                <Mail className="w-3 h-3 text-muted-foreground" />
-                                <span className="text-muted-foreground">{booking.email}</span>
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="space-y-1 max-w-xs">
-                              <div className="flex items-center gap-2 text-sm">
-                                <MapPin className="w-3 h-3 text-muted-foreground" />
-                                <span>{booking.location}</span>
-                                <Badge variant="outline" className="text-xs">{booking.priceRange}</Badge>
-                              </div>
-                              <p className="text-sm text-muted-foreground line-clamp-2">
-                                {booking.desiredStyle}
-                              </p>
-                              <div className="flex gap-1 flex-wrap">
-                                <Badge variant="secondary" className="text-xs">
-                                  {booking.stylistGender}
-                                </Badge>
-                                <Badge variant="secondary" className="text-xs">
-                                  {booking.stylistAge}
-                                </Badge>
-                              </div>
-                            </div>
-                          </TableCell>
+                {bookingsLoading ? (
+                  <div className="text-center py-8 text-muted-foreground">로딩 중...</div>
+                ) : bookings.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    아직 예약 신청이 없습니다
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>예약 정보</TableHead>
+                          <TableHead>신청자</TableHead>
+                          <TableHead>연락처</TableHead>
+                          <TableHead>요구사항</TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                      </TableHeader>
+                      <TableBody>
+                        {bookings.map((booking: any) => (
+                          <TableRow key={booking.id} data-testid={`row-booking-${booking.id}`}>
+                            <TableCell>
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                  <Calendar className="w-4 h-4 text-muted-foreground" />
+                                  <span className="font-medium">{booking.date}</span>
+                                  <Badge variant="secondary">{booking.time}</Badge>
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                  <User className="w-4 h-4 text-muted-foreground" />
+                                  <span className="font-medium">{booking.name}</span>
+                                </div>
+                                <div className="text-sm text-muted-foreground">
+                                  {booking.school} ({booking.studentId})
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-2 text-sm">
+                                  <Phone className="w-3 h-3 text-muted-foreground" />
+                                  <span>{booking.phone}</span>
+                                </div>
+                                <div className="flex items-center gap-2 text-sm">
+                                  <Mail className="w-3 h-3 text-muted-foreground" />
+                                  <span className="text-muted-foreground">{booking.email}</span>
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="space-y-1 max-w-xs">
+                                <div className="flex items-center gap-2 text-sm">
+                                  <MapPin className="w-3 h-3 text-muted-foreground" />
+                                  <span>{booking.location}</span>
+                                  <Badge variant="outline" className="text-xs">{booking.priceRange}</Badge>
+                                </div>
+                                <p className="text-sm text-muted-foreground line-clamp-2">
+                                  {booking.desiredStyle}
+                                </p>
+                                <div className="flex gap-1 flex-wrap">
+                                  <Badge variant="secondary" className="text-xs">
+                                    {booking.stylistGender}
+                                  </Badge>
+                                  <Badge variant="secondary" className="text-xs">
+                                    {booking.stylistAge}
+                                  </Badge>
+                                </div>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
@@ -234,32 +200,42 @@ export default function AdminDashboard() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>기업명</TableHead>
-                        <TableHead>대표자명</TableHead>
-                        <TableHead>연락처</TableHead>
-                        <TableHead>이메일</TableHead>
-                        <TableHead>신청일</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {mockAdvertisers.map((advertiser) => (
-                        <TableRow key={advertiser.id} data-testid={`row-advertiser-${advertiser.id}`}>
-                          <TableCell className="font-medium">{advertiser.companyName}</TableCell>
-                          <TableCell>{advertiser.representative}</TableCell>
-                          <TableCell>{advertiser.phone}</TableCell>
-                          <TableCell className="text-muted-foreground">{advertiser.email}</TableCell>
-                          <TableCell>
-                            <Badge variant="secondary">{advertiser.submittedAt}</Badge>
-                          </TableCell>
+                {advertisersLoading ? (
+                  <div className="text-center py-8 text-muted-foreground">로딩 중...</div>
+                ) : advertisers.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    아직 광고 신청이 없습니다
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>기업명</TableHead>
+                          <TableHead>대표자명</TableHead>
+                          <TableHead>연락처</TableHead>
+                          <TableHead>이메일</TableHead>
+                          <TableHead>신청일</TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                      </TableHeader>
+                      <TableBody>
+                        {advertisers.map((advertiser: any) => (
+                          <TableRow key={advertiser.id} data-testid={`row-advertiser-${advertiser.id}`}>
+                            <TableCell className="font-medium">{advertiser.companyName}</TableCell>
+                            <TableCell>{advertiser.representative}</TableCell>
+                            <TableCell>{advertiser.phone}</TableCell>
+                            <TableCell className="text-muted-foreground">{advertiser.email}</TableCell>
+                            <TableCell>
+                              <Badge variant="secondary">
+                                {new Date(advertiser.createdAt).toLocaleDateString('ko-KR')}
+                              </Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
